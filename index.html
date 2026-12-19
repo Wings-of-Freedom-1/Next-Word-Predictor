@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Next-Word Predictor | PyTorch + MLflow</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121933;
+      --panel-2: #182142;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --danger: #f87171;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.22), transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.16), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      padding: 28px 18px 50px;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    /* Main Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent), var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 0 0 14px;
+    }
+
+    /* Input Box */
+    .input-shell {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .prompt-input {
+      width: 100%;
+      min-height: 78px;
+      resize: vertical;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(99, 102, 241, 0.45);
+      background: #0d142b;
+      color: var(--text);
+      font-size: 1.05rem;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .prompt-input:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.12);
+    }
+
+    /* Quick prompts */
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .chip:hover {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Predictions */
+    .pred-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 8px 0 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .pred-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pred-btn {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1rem;
+      transition: transform 0.12s, border-color 0.2s, background 0.2s;
+      text-align: left;
+    }
+
+    .pred-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent-2);
+      background: #1d2852;
+    }
+
+    .pred-btn:active { transform: scale(0.99); }
+
+    .pred-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.28), rgba(34, 211, 238, 0.14));
+      z-index: 0;
+      transition: width 0.35s ease;
+    }
+
+    .pred-left, .pred-right {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .word { font-weight: 600; }
+
+    .prob {
+      font-weight: 700;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Context pills */
+    .context-strip {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .context-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .tokens {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .token {
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: #94a3b8;
+    }
+
+    .token.active {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      background: #0d142b;
+      padding: 5px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Architecture Flow */
+    .layer-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      margin-bottom: 7px;
+      font-size: 0.82rem;
+    }
+
+    .layer-name { font-weight: 600; }
+    .shape {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--accent-2);
+      font-size: 0.78rem;
+    }
+
+    /* Loss SVG */
+    .chart-box {
+      background: #0d142b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .legend span::before {
+      content: '';
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 6px;
+    }
+
+    .legend .t::before { background: var(--accent-2); }
+    .legend .v::before { background: var(--amber); }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .metric {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px;
+      text-align: center;
+    }
+
+    .metric .val {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #fff;
+    }
+
+    .metric .lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .status-line {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">🧠</div>
+        <div>
+          <h1>Next-Word Predictor</h1>
+          <p class="subtitle">PyTorch LSTM • Trained on Real Text Corpus • Tracked with MLflow</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge"><span class="dot"></span> Live Model</span>
+        <span class="badge">PyTorch LSTM</span>
+        <span class="badge">Vocab: 5,000</span>
+        <span class="badge">Seq Len: 10</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Predictor -->
+      <section class="card">
+        <h2>
+          Interactive Predictor
+          <button id="clearBtn" class="chip" style="font-size:0.74rem;">Clear</button>
+        </h2>
+        <p class="hint">Type a phrase and click any prediction to append it to your sentence.</p>
+
+        <div class="input-shell">
+          <textarea
+            id="promptInput"
+            class="prompt-input"
+            placeholder="Type here, e.g. 'to be or not to' or 'the king is'..."
+          >to be or not to</textarea>
+        </div>
+
+        <div class="quick-row">
+          <button class="chip" data-text="to be or not to">to be or not to</button>
+          <button class="chip" data-text="the king is">the king is</button>
+          <button class="chip" data-text="my lord , i">my lord , i</button>
+          <button class="chip" data-text="what shall we">what shall we</button>
+        </div>
+
+        <div class="pred-header">
+          <span>Top Predictions (Click to append)</span>
+          <span id="latency">Ready</span>
+        </div>
+
+        <div id="predList" class="pred-list">
+          <div class="hint">Waiting for prediction...</div>
+        </div>
+
+        <div class="context-strip">
+          <span class="context-label">Active LSTM Context Window (last 10 tokens highlighted):</span>
+          <div id="tokens" class="tokens"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Model Telemetry / Viva Inspector -->
+      <aside class="card">
+        <h2>Model &amp; Viva Inspector</h2>
+        <p class="hint">Quick architecture, training curve, and MLflow summary.</p>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="arch">Tensor Flow</button>
+          <button class="tab-btn" data-tab="loss">Loss / Overfitting</button>
+          <button class="tab-btn" data-tab="mlflow">MLflow Info</button>
+        </div>
+
+        <!-- Tab 1: Architecture -->
+        <div id="tab-arch" class="tab-panel active">
+          <div class="layer-step">
+            <span class="layer-name">1. Input Token IDs</span>
+            <span class="shape">(batch, 10)</span>
+          </div>
+          <div class="layer-step">
+            <span class="layer-name">2. nn.Embedding (100d)</span>
+            <span class="shape">(batch, 10, 100)</span>
+          </div>
+          <div class="layer-step">
+            <span class="layer-name">3. nn.LSTM (2 layers, 256)</span>
+            <span class="shape">(batch, 10, 256)</span>
+          </div>
+          <div class="layer-step">
+            <span class="layer-name">4. Last Timestep Slice</span>
+            <span class="shape">(batch, 256)</span>
+          </div>
+          <div class="layer-step">
+            <span class="layer-name">5. nn.Linear (Vocab 5,000)</span>
+            <span class="shape">(batch, 5000)</span>
+          </div>
+          <div class="layer-step">
+            <span class="layer-name">6. Softmax + Top-K</span>
+            <span class="shape">(batch, 3)</span>
+          </div>
+          <p class="note">
+            Loss function: <strong>CrossEntropyLoss</strong> combines LogSoftmax + NLLLoss for multi-class next-word classification.
+          </p>
+        </div>
+
+        <!-- Tab 2: Loss curve -->
+        <div id="tab-loss" class="tab-panel">
+          <div class="legend">
+            <span class="t">Train Loss</span>
+            <span class="v">Val Loss</span>
+          </div>
+          <div class="chart-box">
+            <!-- Clean inline SVG loss chart matching the actual training run -->
+            <svg viewBox="0 0 320 150" width="100%" height="150">
+              <!-- Grid lines -->
+              <line x1="30" y1="20" x2="310" y2="20" stroke="rgba(255,255,255,0.08)" />
+              <line x1="30" y1="70" x2="310" y2="70" stroke="rgba(255,255,255,0.08)" />
+              <line x1="30" y1="120" x2="310" y2="120" stroke="rgba(255,255,255,0.08)" />
+
+              <!-- Train Loss (cyan): [5.5384, 4.9501, 4.6631, 4.4104, 4.1566] -->
+              <polyline
+                fill="none"
+                stroke="#22d3ee"
+                stroke-width="2.5"
+                points="40,30 105,52 170,65 235,76 295,86"
+              />
+              <!-- Val Loss (amber): [5.5315, 5.4853, 5.5483, 5.6997, 5.8895] -->
+              <polyline
+                fill="none"
+                stroke="#fbbf24"
+                stroke-width="2.5"
+                points="40,31 105,35 170,29 235,23 295,15"
+              />
+              <!-- Overfitting highlight point (Epoch 2) -->
+              <circle cx="105" cy="35" r="4.5" fill="#fbbf24" />
+              <text x="112" y="48" fill="#fbbf24" font-size="9">Overfitting starts (Epoch 2)</text>
+
+              <text x="40" y="142" fill="#94a3b8" font-size="9">Epoch 1</text>
+              <text x="155" y="142" fill="#94a3b8" font-size="9">Epoch 3</text>
+              <text x="275" y="142" fill="#94a3b8" font-size="9">Epoch 5</text>
+            </svg>
+          </div>
+
+          <div class="metric-row">
+            <div class="metric">
+              <div class="val">5.4853</div>
+              <div class="lbl">Best Val Loss</div>
+            </div>
+            <div class="metric">
+              <div class="val">4.1566</div>
+              <div class="lbl">Final Train Loss</div>
+            </div>
+            <div class="metric">
+              <div class="val">Epoch 2</div>
+              <div class="lbl">Overfit Point</div>
+            </div>
+          </div>
+
+          <p class="note">
+            <strong>Interpretation:</strong> Validation loss reaches its minimum at Epoch 2 (5.4853) and then rises to 5.8895 by Epoch 5 while training loss drops to 4.1566 — classic overfitting.
+          </p>
+        </div>
+
+        <!-- Tab 3: MLflow -->
+        <div id="tab-mlflow" class="tab-panel">
+          <div class="layer-step">
+            <span class="layer-name">Experiment</span>
+            <span class="shape">Vercel-Next-Word-Predictor-RealData</span>
+          </div>
+          <div class="layer-step">
+            <span class="layer-name">Learning Rate</span>
+            <span class="shape">0.005 (Adam)</span>
+          </div>
+          <div class="layer-step">
+            <span class="layer-name">Batch Size / Seq Len</span>
+            <span class="shape">64 / 10</span>
+          </div>
+          <div class="layer-step">
+            <span class="layer-name">Dataset Split</span>
+            <span class="shape">80% Train / 20% Val</span>
+          </div>
+          <div class="layer-step">
+            <span class="layer-name">Logged Artifacts</span>
+            <span class="shape">model.pth, vocab.pkl, MLflow model</span>
+          </div>
+          <p class="note">
+            Run <code>uv run --with mlflow mlflow ui</code> locally to inspect the interactive MLflow dashboard during the viva.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const promptInput = document.getElementById('promptInput');
+    const predList = document.getElementById('predList');
+    const tokensDiv = document.getElementById('tokens');
+    const latencyEl = document.getElementById('latency');
+
+    // Automatically works both locally and on Vercel!
+    const API_URL =
+      window.location.protocol === 'file:' ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1'
+        ? 'http://127.0.0.1:8000/api/predict'
+        : '/api/predict';
+
+    function renderContextTokens(text) {
+      const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      tokensDiv.innerHTML = '';
+      words.slice(-14).forEach((w, idx, arr) => {
+        const span = document.createElement('span');
+        const isRecent = idx >= arr.length - 10;
+        span.className = 'token' + (isRecent ? ' active' : '');
+        span.textContent = w;
+        tokensDiv.appendChild(span);
+      });
+    }
+
+    function renderPredictions(predictions) {
+      predList.innerHTML = '';
+      if (!predictions || predictions.length === 0) {
+        predList.innerHTML = '<div class="hint">No predictions returned.</div>';
+        return;
+      }
+
+      predictions.forEach((pred, idx) => {
+        const pct = Math.max(1, Math.round(pred.probability * 100));
+        const btn = document.createElement('button');
+        btn.className = 'pred-btn';
+        btn.innerHTML = `
+          <div class="pred-fill" style="width:${pct}%"></div>
+          <div class="pred-left">
+            <span class="rank">#${idx + 1}</span>
+            <span class="word">${pred.word}</span>
+          </div>
+          <div class="pred-right">
+            <span class="prob">${pct}%</span>
+          </div>
+        `;
+        btn.onclick = () => {
+          promptInput.value = promptInput.value.trimEnd() + ' ' + pred.word;
+          runPrediction();
+          promptInput.focus();
+        };
+        predList.appendChild(btn);
+      });
+    }
+
+    async function runPrediction() {
+      const text = promptInput.value;
+      renderContextTokens(text);
+
+      if (!text.trim()) {
+        predList.innerHTML = '<div class="hint">Start typing to see predictions...</div>';
+        latencyEl.textContent = 'Idle';
+        return;
+      }
+
+      const start = performance.now();
+      latencyEl.textContent = 'Predicting...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const ms = Math.round(performance.now() - start);
+        latencyEl.textContent = `${ms} ms`;
+        renderPredictions(data.predictions);
+      } catch (err) {
+        latencyEl.textContent = 'Backend offline';
+        predList.innerHTML = `
+          <div class="hint" style="color:#f87171;">
+            Could not reach backend at <code>${API_URL}</code>. Make sure your uvicorn server is running.
+          </div>
+        `;
+      }
+    }
+
+    // Debounced input listener
+    let timer;
+    promptInput.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(runPrediction, 220);
+    });
+
+    // Quick prompt chips
+    document.querySelectorAll('.chip[data-text]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        promptInput.value = btn.dataset.text;
+        runPrediction();
+      });
+    });
+
+    // Clear button
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      promptInput.value = '';
+      runPrediction();
+      promptInput.focus();
+    });
+
+    // Keyboard shortcut: Tab appends top prediction
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        const first = predList.querySelector('.pred-btn');
+        if (first) {
+          e.preventDefault();
+          first.click();
+        }
+      }
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Run on load
+    runPrediction();
+  </script>
+</body>
+</html>
