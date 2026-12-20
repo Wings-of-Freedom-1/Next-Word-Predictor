@@ -1,6 +1,6 @@
 {
   "functions": {
-    "api/index.py": {
+    "index.py": {
       "includeFiles": "{model.pth,vocab.pkl,index.html}",
       "memory": 1024,
       "maxDuration": 60
