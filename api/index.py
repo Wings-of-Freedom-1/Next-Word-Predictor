@@ -7,7 +7,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import os
 
-nltk.download('punkt')
+import nltk
+nltk.data.path.append("/tmp")
+nltk.download("punkt", download_dir="/tmp", quiet=True)
+nltk.download("punkt_tab", download_dir="/tmp", quiet=True)
 app = FastAPI()
 
 app.add_middleware(
