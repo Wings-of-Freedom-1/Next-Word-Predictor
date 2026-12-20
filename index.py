@@ -24,7 +24,7 @@ from fastapi.responses import FileResponse
 
 @app.get("/")
 def home():
-    return FileResponse("index.html")
+    return FileResponse(os.path.join(dir_path, "index.html"))
 
 class NextWordLSTM(nn.Module):
     def __init__(self, vocab_size, embed_dim=100, hidden_dim=256, num_layers=2):
