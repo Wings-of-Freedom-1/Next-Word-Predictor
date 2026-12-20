@@ -20,6 +20,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from fastapi.responses import FileResponse
+
+@app.get("/")
+def home():
+    return FileResponse("index.html")
+
 class NextWordLSTM(nn.Module):
     def __init__(self, vocab_size, embed_dim=100, hidden_dim=256, num_layers=2):
         super().__init__()
