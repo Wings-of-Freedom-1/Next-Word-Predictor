@@ -63,6 +63,7 @@ except Exception as e:
 class PredictRequest(BaseModel):
     text: str
 
+@app.post("/predict")
 @app.post("/api/predict")
 def predict(req: PredictRequest):
     if model is None:
