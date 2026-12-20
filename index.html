@@ -621,13 +621,14 @@
     const tokensDiv = document.getElementById('tokens');
     const latencyEl = document.getElementById('latency');
 
-    // Automatically works both locally and on Vercel!
+
+// Uses localhost during local testing, and /predict on Vercel
     const API_URL =
       window.location.protocol === 'file:' ||
       window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1'
-        ? 'http://127.0.0.1:8000/api/predict'
-        : '/api/predict';
+      ? 'http://127.0.0.1:8000/predict'
+      : '/predict';
 
     function renderContextTokens(text) {
       const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
