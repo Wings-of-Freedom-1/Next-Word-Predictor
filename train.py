@@ -120,5 +120,10 @@ with mlflow.start_run():
         pickle.dump(vocab, f)
         
     dummy_input = torch.randint(0, len(vocab), (1, seq_len))
-    mlflow.pytorch.log_model(model, "model", input_example=dummy_input)
+    mlflow.pytorch.log_model(
+        model,
+        name="model",
+        input_example=dummy_input,
+        serialization_format="pickle",
+    )
     print("Saved model.pth and vocab.pkl successfully!")
