@@ -31,10 +31,10 @@ Phone keyboards guess your next word from the words before it. This project buil
 
 ### Highlights
 
-- **Live suggestions** as you type. Click one, or press <kbd>Tab</kbd> for the top one, to add it to your sentence.
-- **Trained from scratch** on real text, with no pre-trained weights.
-- **Tracked experiments.** Parameters, training loss and validation loss are logged to MLflow for every epoch.
-- **Built-in inspector** showing the tensor shapes, the loss curves and the training setup.
+- **Real-time suggestions.** Get suggestions while typing and easily insert them into your sentence by clicking a suggestion or pressing `Tab` to select the top result.
+- **Training from scratch.** The model is trained on real text data without relying on pre-trained weights.
+- **Experiment tracking with MLflow.** Training parameters, training loss, and validation loss are automatically recorded for every epoch.
+- **Interactive model inspector.** Explore tensor shapes, visualize loss curves, and review the model's training configuration in one place.
 
 ## Quick start
 
