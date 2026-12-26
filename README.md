@@ -57,7 +57,7 @@ Then open **http://127.0.0.1:8000**.
 ```bash
 pip install mlflow nltk
 python -m nltk.downloader punkt_tab
-python train.py
+python train.py 
 ```
 
 This overwrites `model.pth` and `vocab.pkl` with the new model.
